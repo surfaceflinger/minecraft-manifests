@@ -1,0 +1,30 @@
+name: update
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 update.py
+      - run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            exit 0
+          fi
+          latest=$(jq -r .latest.release data/version_manifest_v2.json)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update manifests (latest release: $latest)"
+          git push
